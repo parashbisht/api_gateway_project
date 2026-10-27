@@ -30,7 +30,7 @@ def execute_ai_sdr_workflow(campaign_id: int, company_name: str) -> None:
         db.commit()
 
         llm = LLM(
-            model="gemini/gemini-3.6-flash",
+            model="gemini/gemini-3.8-flash",
             api_key=settings.GEMINI_API_KEY,
             temperature=0.4,
         )
