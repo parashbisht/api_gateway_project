@@ -1,13 +1,11 @@
-from fastapi import Depends, HTTPException, status, Header,Request,Response
+from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import Callable
 
 from app.db.session import get_db
-from app.core.security import decode_access_token, verify_api_key
+from app.core.security import decode_access_token
 from app.models.user import User
-from app.models.api_key import APIKey
-from app.core.rate_limiter import check_rate_limit
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login", auto_error=False)
 
@@ -32,68 +30,33 @@ def get_current_user(
     if user_id is None:
         raise credentials_exception
 
-    user = db.query(User).filter(User.id == int(user_id)).first()
-    if user is None:
+    try:
+        parsed_user_id = int(user_id)
+    except (TypeError, ValueError):
+        raise credentials_exception
+
+    user = db.query(User).filter(User.id == parsed_user_id).first()
+    if user is None or not user.is_active:
         raise credentials_exception
 
     return user
 
 
-def get_user_from_api_key(
-    x_api_key: Optional[str] = Header(default=None),
-    db: Session = Depends(get_db),
-) -> Optional[User]:
-    if x_api_key is None:
-        return None
+def require_role(*allowed_roles: str) -> Callable:
+    """Dependency factory: requires the current user to have one of the roles."""
 
-    
-    prefix = x_api_key[:14]
-    candidate_keys = db.query(APIKey).filter(
-        APIKey.prefix == prefix,
-        APIKey.active == True,
-    ).all()
+    def dependency(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions",
+            )
+        return current_user
 
-    for key_row in candidate_keys:
-        if verify_api_key(x_api_key, key_row.hashed_key):
-            return key_row.user
-
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid or inactive API key",
-    )
+    return dependency
 
 
-def get_current_identity(
-    x_api_key: Optional[str] = Header(default=None),
-    token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-) -> User:
-  
-    if x_api_key is not None:
-        user = get_user_from_api_key(x_api_key=x_api_key, db=db)
-        if user:
-            return user
-
-    if token is not None:
-        return get_current_user(token=token, db=db)
-
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Not authenticated: provide a valid Bearer token or X-API-Key header",
-
-)
-
-def rate_limited_identity(
-    request: Request,
-    response: Response,
-    current_identity: User = Depends(get_current_identity),
-) -> User:
-    request_id = getattr(request.state, "request_id", None)
-    result = check_rate_limit(user_id=current_identity.id, plan=current_identity.plan, request_id=request_id)
-
-    if result is not None:
-        response.headers["X-RateLimit-Limit"] = str(result.limit)
-        response.headers["X-RateLimit-Remaining"] = str(result.remaining)
-        response.headers["X-RateLimit-Reset"] = str(int(result.reset_at))
-
-    return current_identity
+require_patient = require_role("patient")
+require_doctor = require_role("doctor")
+require_doctor_or_admin = require_role("doctor", "admin")
+require_admin = require_role("admin")

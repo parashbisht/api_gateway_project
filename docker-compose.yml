@@ -2,39 +2,43 @@ services:
   app:
     build: .
     ports:
-      - "8000:8000"
+      - "${APP_PORT:-8001}:8000"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/api_gateway
-      - REDIS_URL=redis://redis:6379/0
-      - SECRET_KEY=${SECRET_KEY}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - TAVILY_API_KEY=${TAVILY_API_KEY}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-clinic_dev_password}@db:5432/${POSTGRES_DB:-clinic}
+      SECRET_KEY: ${SECRET_KEY:-clinic-local-development-secret-change-before-deployment}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-mock}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-5}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-clinic@example.com}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Clinic Appointment Booking}
+      CLINIC_TIMEZONE: ${CLINIC_TIMEZONE:-UTC}
+      APPOINTMENT_DURATION_MINUTES: ${APPOINTMENT_DURATION_MINUTES:-30}
     depends_on:
       db:
         condition: service_healthy
-      redis:
-        condition: service_started
 
   db:
     image: postgres:16
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=api_gateway
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clinic_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-clinic}
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - clinic_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 5
-
-  redis:
-    image: redis:7
-    ports:
-      - "6379:6379"
+      retries: 10
 
 volumes:
-  pgdata:
+  clinic_pgdata:

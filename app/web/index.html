@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f3">
+    <title>Clinic Appointment Booking</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Clinic home">
+        <span class="brand-mark" aria-hidden="true">+</span>
+        <span>Care<span class="brand-light">Point</span></span>
+      </a>
+      <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="page-shell">
+      <section class="intro">
+        <p class="eyebrow">CLINIC APPOINTMENTS, MADE SIMPLE</p>
+        <h1>Good care starts<br>with <span>the right time.</span></h1>
+        <p class="intro-copy">Find a doctor, choose an open appointment, and keep your visits in one place.</p>
+        <div class="trust-row"><span>● Secure sign-in</span><span>● Live availability</span><span>● Easy booking</span></div>
+      </section>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section id="auth-panel" class="panel auth-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">WELCOME</p>
+            <h2 id="auth-title">Sign in to your account</h2>
+          </div>
+          <div class="auth-switch" aria-label="Choose sign-in or registration">
+            <button type="button" class="switch-button is-active" data-auth-mode="login">Sign in</button>
+            <button type="button" class="switch-button" data-auth-mode="register">Create account</button>
+          </div>
+        </div>
+        <form id="auth-form" class="form-grid">
+          <label>Email address
+            <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          </label>
+          <label>Password
+            <input id="auth-password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required>
+          </label>
+          <button id="auth-submit" class="button button-primary" type="submit">Sign in</button>
+        </form>
+        <p class="fine-print">New registrations are created as patient accounts.</p>
+      </section>
+
+      <section id="dashboard" class="dashboard" hidden>
+        <div class="welcome-bar">
+          <div>
+            <p class="eyebrow">YOUR CLINIC SPACE</p>
+            <h2>Welcome back</h2>
+          </div>
+          <div class="account-actions">
+            <span id="account-label" class="account-label"></span>
+            <button id="logout-button" class="button button-quiet" type="button">Sign out</button>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel">
+            <div class="section-heading">
+              <div><p class="eyebrow">FIND A SPECIALIST</p><h2>Available doctors</h2></div>
+              <label class="date-control">Appointment date
+                <input id="search-date" type="date">
+              </label>
+            </div>
+            <p class="muted">Choose a date, then view a doctor's open appointment times.</p>
+            <div id="doctor-list" class="card-list"><p class="muted">Loading doctors…</p></div>
+          </section>
+
+          <section class="panel">
+            <div class="section-heading">
+              <div><p class="eyebrow">YOUR SCHEDULE</p><h2>Appointments</h2></div>
+              <button id="refresh-appointments" class="button button-quiet" type="button">Refresh</button>
+            </div>
+            <div id="appointment-list" class="card-list"><p class="muted">Loading appointments…</p></div>
+          </section>
+        </div>
+
+        <section id="provider-tools" class="provider-tools" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">PRACTICE SETTINGS</p><h2>Doctor tools</h2></div>
+          </div>
+          <div class="content-grid">
+            <section class="panel">
+              <p class="eyebrow">DOCTOR PROFILE</p>
+              <h3>Create your profile</h3>
+              <p class="muted">Administrators can create profiles for another user by entering their user ID.</p>
+              <form id="profile-form" class="form-grid">
+                <label id="profile-user-id-wrap">Doctor user ID
+                  <input id="profile-user-id" type="number" min="1" placeholder="User ID">
+                </label>
+                <label>Specialization
+                  <input id="profile-specialization" maxlength="200" placeholder="e.g. Cardiology" required>
+                </label>
+                <label>License number
+                  <input id="profile-license" maxlength="100" placeholder="Optional">
+                </label>
+                <label>About
+                  <textarea id="profile-bio" maxlength="2000" rows="3" placeholder="Professional background"></textarea>
+                </label>
+                <label>Consultation fee
+                  <input id="profile-fee" type="number" min="0" step="0.01" placeholder="Optional">
+                </label>
+                <button class="button button-primary" type="submit">Save doctor profile</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <p class="eyebrow">AVAILABILITY</p>
+              <h3>Set working hours</h3>
+              <form id="availability-form" class="form-grid">
+                <label>Day of week
+                  <select id="availability-day">
+                    <option value="0">Monday</option><option value="1">Tuesday</option>
+                    <option value="2">Wednesday</option><option value="3">Thursday</option>
+                    <option value="4">Friday</option><option value="5">Saturday</option>
+                    <option value="6">Sunday</option>
+                  </select>
+                </label>
+                <div class="field-pair">
+                  <label>Starts<input id="availability-start" type="time" value="09:00" required></label>
+                  <label>Ends<input id="availability-end" type="time" value="17:00" required></label>
+                </div>
+                <button class="button button-primary" type="submit">Save weekly hours</button>
+              </form>
+              <hr>
+              <h3>Block time off</h3>
+              <form id="blocked-form" class="form-grid">
+                <label>Starts<input id="blocked-start" type="datetime-local" required></label>
+                <label>Ends<input id="blocked-end" type="datetime-local" required></label>
+                <label>Reason<input id="blocked-reason" maxlength="500" placeholder="Optional"></label>
+                <button class="button button-secondary" type="submit">Block this time</button>
+              </form>
+            </section>
+          </div>
+        </section>
+      </section>
+
+      <footer class="page-footer">
+        <span>CarePoint Clinic Demo</span>
+        <span>Learning project · Not for real medical care</span>
+      </footer>
+    </main>
+  </body>
+</html>

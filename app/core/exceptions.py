@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.logger import get_logger
 
-logger = get_logger("api_gateway.errors")
+logger = get_logger("clinic.errors")
 
 
 def _get_request_id(request: Request) -> str | None:
@@ -38,7 +38,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     field = ".".join(str(loc) for loc in first_error["loc"] if loc != "body")
     message = f"Invalid input for '{field}': {first_error['msg']}"
     return error_response(
-        status.HTTP_422_UNPROCESSABLE_ENTITY, message, _get_request_id(request)
+        status.HTTP_422_UNPROCESSABLE_CONTENT, message, _get_request_id(request)
     )
 
 
@@ -53,4 +53,3 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
         "An unexpected error occurred. Please try again later.",
         request_id,
     )
-
