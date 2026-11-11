@@ -36,6 +36,9 @@ def auth_token(api_client, registered_user):
 @pytest.fixture(autouse=True)
 def clear_login_rate_limit():
     from app.db.redis_client import redis_client
-    redis_client.delete("login_attempts:testclient")  # old format, harmless if unused
-    redis_client.delete("ratelimit:login:ip:testclient")  # current format
+    from redis.exceptions import RedisError
+    try:
+        redis_client.delete("ratelimit:login:ip:testclient")
+    except (RedisError, OSError):
+        pass
     yield

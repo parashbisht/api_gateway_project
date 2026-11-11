@@ -86,3 +86,27 @@ def test_api_key_and_jwt_share_same_rate_limit_bucket(api_client, auth_token):
     # Same user, same bucket -> remaining should have decreased by 1 more,
     # not reset to a fresh count.
     assert remaining_after_key == remaining_after_jwt - 1
+
+
+def test_rate_limiter_allows_requests_under_limit(monkeypatch):
+    from app.core import plans, rate_limiter
+    monkeypatch.setitem(
+        plans.PLAN_DETAILS,
+        "test_plan",
+        {"requests_per_hour": 3, "display_name": "Test", "can_access_premium_analytics": False},
+    )
+
+    test_user_id = 999001  # unlikely to collide with real user IDs
+    key = f"ratelimit:user:test_plan:{test_user_id}"
+    rate_limiter.redis_client.delete(key)
+
+    # First 3 requests should succeed (limit is 3)
+    for _ in range(3):
+        rate_limiter.check_rate_limit(user_id=test_user_id, plan="test_plan")
+
+    # 4th request should raise 429
+    with pytest.raises(HTTPException) as exc_info:
+        rate_limiter.check_rate_limit(user_id=test_user_id, plan="test_plan")
+    assert exc_info.value.status_code == 429
+
+    rate_limiter.redis_client.delete(key)

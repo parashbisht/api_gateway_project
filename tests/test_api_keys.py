@@ -20,7 +20,10 @@ def test_list_api_keys_excludes_raw_key(api_client, auth_token):
         headers={"Authorization": f"Bearer {auth_token}"},
     )
     assert response.status_code == 200
-    for key in response.json():
+    body = response.json()
+    items = body.get("items", body) if isinstance(body, dict) else body
+    assert len(items) > 0
+    for key in items:
         assert "raw_key" not in key  # security check
 
 

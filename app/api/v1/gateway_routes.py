@@ -1,7 +1,7 @@
-from fastapi import APIRouter
-from app.services import user_service, product_service, order_service
-router = APIRouter(prefix="/gateway")
+"""
+Backward-compatibility alias.
+The gateway router and its simulated microservice subrouters are now unified in app.api.v1.gateway.
+"""
+from app.api.v1.gateway import router
 
-router.include_router(user_service.router, tags=["gateway -> user-service"])
-router.include_router(product_service.router, tags=["gateway -> product-service"])
-router.include_router(order_service.router, tags=["gateway -> order-service"])
+__all__ = ["router"]

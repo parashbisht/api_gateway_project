@@ -1,5 +1,23 @@
+# Environment variables
 .env
-host/
+
+# Virtual environments
+ghost/
+venv/
+.venv/
+env/
+
+# Python bytecode & cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .pytest_cache/
+
+# Logs
+*.log
+
+# Editor & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
