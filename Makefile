@@ -1,7 +1,10 @@
-.PHONY: up test demo bench clean
+.PHONY: up run test demo bench clean
 
 up:
 	docker compose up --build -d
+
+run:
+	uvicorn app.main:app --reload --port 8000
 
 test:
 	python -m pytest -v

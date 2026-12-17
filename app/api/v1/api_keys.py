@@ -39,6 +39,8 @@ def create_api_key(
         prefix=api_key.prefix,
         created_at=api_key.created_at,
     )
+
+
 @router.get("")
 def list_api_keys(
     pagination: PaginationParams = Depends(),

@@ -44,7 +44,7 @@ make clean
 +--------------------------------------------------------------------------+
 |                      SIMULATED DOWNSTREAM SERVICES                       |
 |                                                                          |
-|              /gateway/products (Catalog & Sorting)                       |
+|              /gateway/products (Catalog & Sorting)                     |
 +------------------------------------+-------------------------------------+
                                      |
                   +------------------+------------------+
@@ -157,7 +157,7 @@ A single dependency (`get_current_identity`) accepts either:
 - **Durable Audit Trail:** Non-sensitive request metadata is asynchronously recorded in PostgreSQL for analytics and security auditing.
 
 ### 4. Downstream Resilience & Error Standardization
-- **Configurable Timeouts:** Outbound calls to downstream services utilize an explicit timeout (`DOWNSTREAM_TIMEOUT_SECONDS`). Timeouts return `504 Gateway Timeout`; upstream connectivity drops return `502 Bad Gateway`.
+- **Configurable Timeout Demo:** `/gateway/downstream?delay=8` uses `DOWNSTREAM_TIMEOUT_SECONDS` to demonstrate a normalized `504 Gateway Timeout` response; `/gateway/downstream` returns `200` when it completes locally.
 - **Normalized Error Envelopes:** All errors (`HTTPException`, validation errors, unexpected exceptions) return a uniform schema:
   ```json
   {
@@ -221,19 +221,7 @@ The atomic Lua script ensures that multiple threads reading the count concurrent
 
 ## Local Setup & Development
 
-### Using Docker Compose (Recommended)
-
-Spins up the FastAPI gateway, PostgreSQL 16, and Redis 7 in a unified bridge network:
-
-```bash
-git clone https://github.com/your-username/api_gateway.git
-cd api_gateway
-docker-compose up --build
-```
-
-Access the gateway at `http://localhost:8000` and interactive OpenAPI docs at `http://localhost:8000/docs`.
-
-### Manual Setup (Without Docker)
+### Manual Setup (Recommended)
 
 Requires Python 3.12+, PostgreSQL, and Redis running locally:
 
@@ -243,14 +231,26 @@ python3 -m venv venv
 source venv/bin/activate  # On Windows: .\venv\Scripts\Activate.ps1
 
 # 2. Install dependencies
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # 3. Configure environment
 cp .env.example .env
 # Edit .env with your local DATABASE_URL, REDIS_URL, and SECRET_KEY
 
 # 4. Start the server
-uvicorn app.main:app --reload --port 8000
+make run
+```
+
+Access the gateway at `http://localhost:8000` and interactive OpenAPI docs at `http://localhost:8000/docs`.
+
+### Docker Compose (Optional)
+
+Spins up the FastAPI gateway, PostgreSQL 16, and Redis 7 in a unified bridge network:
+
+```bash
+git clone https://github.com/parashbisht/api_gateway_project.git
+cd api_gateway_project
+docker compose up --build -d
 ```
 
 ---

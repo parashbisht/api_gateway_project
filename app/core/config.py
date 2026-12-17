@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 10
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 300
 
-    # Downstream call timeout (see item 8 for context)
+    # Timeout used by the local downstream demonstration
     DOWNSTREAM_TIMEOUT_SECONDS: float = 5.0
 
 settings = Settings()
