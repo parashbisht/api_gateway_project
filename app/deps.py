@@ -67,7 +67,6 @@ def get_current_identity(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-  
     if x_api_key is not None:
         user = _get_user_from_api_key(x_api_key=x_api_key, db=db)
         if user:

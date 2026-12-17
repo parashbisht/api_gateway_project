@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 from redis.exceptions import RedisError
 
 
@@ -69,7 +69,9 @@ def test_rate_limiter_fails_open_when_redis_down(api_client):
 
 
 def test_downstream_timeout_handled_correctly(api_client, auth_token):
-    with patch("app.api.v1.gateway.asyncio.sleep", new=AsyncMock()):
+    from app.core.config import settings
+
+    with patch.object(settings, "DOWNSTREAM_TIMEOUT_SECONDS", 0.05):
         response = api_client.get(
             "/gateway/downstream?delay=8",
             headers={"Authorization": f"Bearer {auth_token}"},
