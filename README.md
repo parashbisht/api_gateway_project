@@ -5,8 +5,13 @@ A production-grade API Gateway built with **FastAPI**, **Redis**, and **PostgreS
 ## Quick Start & 60-Second Demo
 
 ```bash
-docker compose up --build -d
 pip install -r requirements-dev.txt
+make run
+```
+
+In another terminal:
+
+```bash
 make demo
 ```
 
@@ -111,7 +116,7 @@ api_gateway/
 ├── scripts/
 │   └── demo.py                      # One-command recruiter demo
 ├── demo.http                        # VS Code REST Client requests
-├── Makefile                         # up, test, demo, bench, clean commands
+├── Makefile                         # up, run, test, demo, bench, clean commands
 ├── requirements-dev.txt             # pytest and benchmark dependencies
 ├── tests/                           # Automated unit & integration tests
 │   ├── conftest.py                  # Shared fixtures & test client setup
