@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status, Header,Request,Response
+from fastapi import Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -13,6 +13,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login", auto_error=Fa
 
 
 def get_current_user(
+    request: Request,
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
@@ -36,17 +37,14 @@ def get_current_user(
     if user is None:
         raise credentials_exception
 
+    request.state.user_id = user.id
     return user
 
 
-def get_user_from_api_key(
-    x_api_key: Optional[str] = Header(default=None),
-    db: Session = Depends(get_db),
+def _get_user_from_api_key(
+    x_api_key: str,
+    db: Session,
 ) -> Optional[User]:
-    if x_api_key is None:
-        return None
-
-    
     prefix = x_api_key[:14]
     candidate_keys = db.query(APIKey).filter(
         APIKey.prefix == prefix,
@@ -64,18 +62,20 @@ def get_user_from_api_key(
 
 
 def get_current_identity(
+    request: Request,
     x_api_key: Optional[str] = Header(default=None),
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
   
     if x_api_key is not None:
-        user = get_user_from_api_key(x_api_key=x_api_key, db=db)
+        user = _get_user_from_api_key(x_api_key=x_api_key, db=db)
         if user:
+            request.state.user_id = user.id
             return user
 
     if token is not None:
-        return get_current_user(token=token, db=db)
+        return get_current_user(request=request, token=token, db=db)
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,

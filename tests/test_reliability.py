@@ -1,7 +1,5 @@
-import pytest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from redis.exceptions import RedisError
-import httpx
 
 
 def test_request_id_generated_when_missing(api_client):
@@ -59,7 +57,8 @@ def test_error_response_contains_request_id(api_client):
 def test_rate_limiter_fails_open_when_redis_down(api_client):
     from app.core import rate_limiter
     with patch.object(
-        rate_limiter.redis_client, "zremrangebyscore",
+        rate_limiter,
+        "_rate_limit_script",
         side_effect=RedisError("connection refused"),
     ):
         # Should NOT raise or return 500 — must fail open and let the
@@ -70,17 +69,13 @@ def test_rate_limiter_fails_open_when_redis_down(api_client):
 
 
 def test_downstream_timeout_handled_correctly(api_client, auth_token):
-    from app.services import external_client
-
-    async def mock_timeout(*args, **kwargs):
-        raise httpx.TimeoutException("simulated timeout")
-
-    with patch("httpx.AsyncClient.get", side_effect=mock_timeout):
+    with patch("app.api.v1.gateway.asyncio.sleep", new=AsyncMock()):
         response = api_client.get(
-            "/gateway/external-check?delay=8",
+            "/gateway/downstream?delay=8",
             headers={"Authorization": f"Bearer {auth_token}"},
         )
-        assert response.status_code == 504
-        body = response.json()
-        assert body["success"] is False
-        assert "request_id" in body["error"]
+    assert response.status_code == 504
+    body = response.json()
+    assert body["success"] is False
+    assert "request_id" in body["error"]
+    assert body["error"]["request_id"] is not None

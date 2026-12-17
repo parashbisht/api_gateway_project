@@ -6,6 +6,7 @@ from app.db.session import get_db
 from app.models.api_key import APIKey
 from app.models.user import User
 from app.schemas.api_key import APIKeyCreate, APIKeyCreated, APIKeyOut
+from app.schemas.pagination import PaginationParams
 from app.core.security import generate_api_key
 from app.deps import get_current_user
 
@@ -38,10 +39,6 @@ def create_api_key(
         prefix=api_key.prefix,
         created_at=api_key.created_at,
     )
-
-
-from app.schemas.pagination import PaginationParams
-
 @router.get("")
 def list_api_keys(
     pagination: PaginationParams = Depends(),
@@ -57,26 +54,6 @@ def list_api_keys(
         "offset": pagination.offset,
         "items": [APIKeyOut.model_validate(k) for k in keys],
     }
-
-@router.patch("/{key_id}/disable", response_model=APIKeyOut)
-def disable_api_key(
-    key_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    api_key = db.query(APIKey).filter(
-        APIKey.id == key_id, APIKey.user_id == current_user.id
-    ).first()
-
-    if not api_key:
-        raise HTTPException(status_code=404, detail="API key not found")
-
-    api_key.active = False
-    api_key.revoked_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(api_key)
-    return api_key
-
 
 @router.delete("/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_api_key(

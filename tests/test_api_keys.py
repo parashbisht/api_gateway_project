@@ -27,7 +27,7 @@ def test_list_api_keys_excludes_raw_key(api_client, auth_token):
         assert "raw_key" not in key  # security check
 
 
-def test_disable_api_key(api_client, auth_token):
+def test_delete_api_key(api_client, auth_token):
     create_response = api_client.post(
         "/api/v1/api-keys",
         json={"name": "to disable"},
@@ -35,12 +35,11 @@ def test_disable_api_key(api_client, auth_token):
     )
     key_id = create_response.json()["id"]
 
-    disable_response = api_client.patch(
-        f"/api/v1/api-keys/{key_id}/disable",
+    delete_response = api_client.delete(
+        f"/api/v1/api-keys/{key_id}",
         headers={"Authorization": f"Bearer {auth_token}"},
     )
-    assert disable_response.status_code == 200
-    assert disable_response.json()["active"] is False
+    assert delete_response.status_code == 204
 
 
 def test_create_api_key_requires_auth(api_client):

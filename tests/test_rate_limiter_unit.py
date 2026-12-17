@@ -9,7 +9,7 @@ def test_429_response_includes_retry_after_header(api_client, auth_token):
     # Force a tiny limit so we can deterministically exceed it in 2 calls
     with patch.dict(
         rate_limiter.PLAN_DETAILS,
-        {"free": {"requests_per_hour": 1, "display_name": "Free", "can_access_premium_analytics": False}},
+        {"free": {"requests_per_hour": 1, "display_name": "Free"}},
     ):
         headers = {"Authorization": f"Bearer {auth_token}"}
         first = api_client.get("/gateway/ping", headers=headers)
@@ -62,9 +62,11 @@ def test_rate_limiter_fails_open_on_redis_timeout(api_client):
     from app.core import rate_limiter
     from redis.exceptions import TimeoutError as RedisTimeoutError
 
-    with patch.object(rate_limiter.redis_client, "register_script") as mock_script:
-        mock_script.return_value.side_effect = RedisTimeoutError("simulated timeout")
-        # Re-register with the mocked client to exercise the timeout path
+    with patch.object(
+        rate_limiter,
+        "_rate_limit_script",
+        side_effect=RedisTimeoutError("simulated timeout"),
+    ):
         rate_limiter.check_rate_limit(user_id=999003, plan="free", request_id="test-timeout")
         # No exception raised = fail-open worked
 
@@ -93,7 +95,7 @@ def test_rate_limiter_allows_requests_under_limit(monkeypatch):
     monkeypatch.setitem(
         plans.PLAN_DETAILS,
         "test_plan",
-        {"requests_per_hour": 3, "display_name": "Test", "can_access_premium_analytics": False},
+        {"requests_per_hour": 3, "display_name": "Test"},
     )
 
     test_user_id = 999001  # unlikely to collide with real user IDs

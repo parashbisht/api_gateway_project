@@ -2,8 +2,23 @@
 
 A production-grade API Gateway built with **FastAPI**, **Redis**, and **PostgreSQL (SQLAlchemy)**. It centralizes cross-cutting backend infrastructure concerns—authentication, distributed rate limiting, telemetry, traffic routing, and downstream resilience—allowing downstream microservices to stay focused purely on business logic.
 
-- **Live API Docs:** [https://api-gateway-project-a8it.onrender.com/docs](https://api-gateway-project-a8it.onrender.com/docs)
-- **Health Check:** [https://api-gateway-project-a8it.onrender.com/health](https://api-gateway-project-a8it.onrender.com/health)
+## Quick Start & 60-Second Demo
+
+```bash
+docker compose up --build -d
+pip install -r requirements-dev.txt
+make demo
+```
+
+The demo registers and logs in a user, creates an API key, exercises JWT and API-key authentication, triggers rate limiting and a local downstream 504, and prints analytics.
+
+Other commands:
+
+```bash
+make test
+make bench
+make clean
+```
 
 ---
 
@@ -29,8 +44,7 @@ A production-grade API Gateway built with **FastAPI**, **Redis**, and **PostgreS
 +--------------------------------------------------------------------------+
 |                      SIMULATED DOWNSTREAM SERVICES                       |
 |                                                                          |
-|   /gateway/users              /gateway/products         /gateway/orders  |
-|   (User Management)           (Catalog & Sorting)       (Order Pipeline) |
+|              /gateway/products (Catalog & Sorting)                       |
 +------------------------------------+-------------------------------------+
                                      |
                   +------------------+------------------+
@@ -51,9 +65,6 @@ Every incoming request traverses a unified pipeline where security, identificati
 
 ```
 api_gateway/
-├── alembic/                         # Database schema migrations
-│   └── versions/
-│       └── bf0701f3d35a_add_index_on_api_key_prefix.py
 ├── app/
 │   ├── api/                         # HTTP Presentation Layer
 │   │   └── v1/
@@ -63,6 +74,7 @@ api_gateway/
 │   │       ├── plans.py             # Subscription tier management
 │   │       ├── analytics.py         # Usage metrics & SQL-aggregated insights
 │   │       ├── gateway.py           # Unified gateway & microservice routing
+│   │       ├── products.py          # Product CRUD behind the gateway
 │   │       └── health.py            # /health (liveness) & /ready (readiness)
 │   ├── core/                        # Core Engine & Infrastructure
 │   │   ├── config.py                # Pydantic v2 Settings (environment-driven)
@@ -82,28 +94,26 @@ api_gateway/
 │   │   └── security_headers.py      # Standard HTTP security headers
 │   ├── models/                      # SQLAlchemy ORM Data Models
 │   │   ├── api_key.py               # Hashed keys with indexed prefixes
-│   │   ├── order.py                 # User orders
 │   │   ├── product.py               # Product catalog
 │   │   ├── request_log.py           # Historical request audit logs
 │   │   └── user.py                  # Users with plan tier association
 │   ├── schemas/                     # Pydantic v2 Data Contracts
 │   │   ├── analytics.py             # Analytics responses
 │   │   ├── api_key.py               # Key creation & sanitized responses
-│   │   ├── order.py                 # Order requests & responses
 │   │   ├── pagination.py            # Reusable limit/offset params
 │   │   ├── plan.py                  # Subscription details
 │   │   ├── product.py               # Product schemas with field validators
 │   │   └── user.py                  # User registration & token schemas
-│   ├── services/                    # Business Logic & Downstream Clients
-│   │   ├── external_client.py       # Outbound client with strict timeouts
-│   │   ├── order_service.py         # Order domain logic & routing
-│   │   ├── product_service.py       # Product catalog & query sorting
-│   │   └── user_service.py          # User profile operations
 │   ├── deps.py                      # FastAPI dependency injection (Auth & Rate Limiting)
 │   └── main.py                      # FastAPI application setup & lifespan management
 ├── benchmarks/
 │   └── rate_limit_bench.py          # Concurrency & load benchmark runner
-├── tests/                           # 57 Automated Unit & Integration Tests
+├── scripts/
+│   └── demo.py                      # One-command recruiter demo
+├── demo.http                        # VS Code REST Client requests
+├── Makefile                         # up, test, demo, bench, clean commands
+├── requirements-dev.txt             # pytest and benchmark dependencies
+├── tests/                           # Automated unit & integration tests
 │   ├── conftest.py                  # Shared fixtures & test client setup
 │   ├── test_api_keys.py             # API key lifecycle tests
 │   ├── test_auth.py                 # Authentication & registration tests
@@ -177,23 +187,18 @@ A single dependency (`get_current_identity`) accepts either:
 | `GET` | `/api/v1/auth/me` | JWT | Get authenticated user profile |
 | `POST` | `/api/v1/api-keys` | JWT | Generate `sk_live_...` API key (`201 Created`) |
 | `GET` | `/api/v1/api-keys` | JWT | List API keys for caller (paginated) |
-| `PATCH` | `/api/v1/api-keys/{id}/disable` | JWT | Soft-delete / deactivate API key |
-| `DELETE`| `/api/v1/api-keys/{id}` | JWT | Revoke API key (`204 No Content`) |
+| `DELETE` | `/api/v1/api-keys/{id}` | JWT | Revoke API key (`204 No Content`) |
 | `GET` | `/api/v1/plans` | None | List subscription tiers and quota limits |
 | `GET` | `/api/v1/me/plan` | JWT | Get caller's current subscription plan |
 | `PATCH` | `/api/v1/me/plan` | JWT | Switch caller's plan (`free`, `premium`, `enterprise`) |
 | `GET` | `/api/v1/analytics/overview` | JWT | Aggregated request volume, success rates, latency |
 | `GET` | `/api/v1/analytics/top-endpoints` | JWT | Top requested endpoints |
 | `GET` | `/api/v1/analytics/top-users` | JWT | Top active client user IDs |
-| `GET` | `/api/v1/analytics/premium-insights` | JWT | Plan-gated route (`403` if not Premium/Enterprise) |
 | `GET` | `/gateway/ping` | JWT or API Key | Authenticated connectivity check with rate limits |
-| `GET` | `/gateway/external-check` | None | Downstream timeout and circuit test |
-| `GET` | `/gateway/users/me` | JWT or API Key | Simulated user service route |
+| `GET` | `/gateway/downstream` | JWT or API Key | Offline simulated downstream check |
 | `POST` | `/gateway/products` | JWT or API Key | Create product in catalog (`201 Created`) |
 | `GET` | `/gateway/products` | JWT or API Key | List products (paginated, `sort_by` whitelisted) |
 | `GET` | `/gateway/products/{id}` | JWT or API Key | Lookup single product |
-| `POST` | `/gateway/orders` | JWT or API Key | Place order (`201 Created`) |
-| `GET` | `/gateway/orders` | JWT or API Key | List authenticated user orders (paginated) |
 
 ---
 
@@ -244,10 +249,7 @@ pip install -r requirements.txt
 cp .env.example .env
 # Edit .env with your local DATABASE_URL, REDIS_URL, and SECRET_KEY
 
-# 4. Run database migrations
-alembic upgrade head
-
-# 5. Start the server
+# 4. Start the server
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -255,9 +257,12 @@ uvicorn app.main:app --reload --port 8000
 
 ## Running the Automated Test Suite
 
-The test suite contains **57 automated tests** spanning authentication, security boundaries, rate limiting, concurrency, pagination, and resilience:
+The test suite contains **56 automated tests** spanning authentication, security boundaries, rate limiting, concurrency, pagination, and resilience:
 
 ```bash
+# Install test and benchmark dependencies
+pip install -r requirements-dev.txt
+
 # Run full test suite with verbose output
 pytest -v
 

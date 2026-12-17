@@ -21,6 +21,11 @@ def list_plans():
 @router.get("/me/plan", response_model=PlanInfo)
 def get_my_plan(current_user: User = Depends(get_current_user)):
     details = PLAN_DETAILS.get(current_user.plan)
+    if details is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Plan '{current_user.plan}' is not configured",
+        )
     return PlanInfo(plan_id=current_user.plan, **details)
 
 

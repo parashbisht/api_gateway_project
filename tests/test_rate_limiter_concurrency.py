@@ -12,7 +12,7 @@ def test_concurrent_requests_do_not_exceed_limit(api_client, auth_token):
 
     with patch.dict(
         plans.PLAN_DETAILS,
-        {"free": {"requests_per_hour": 10, "display_name": "Free", "can_access_premium_analytics": False}},
+        {"free": {"requests_per_hour": 10, "display_name": "Free"}},
     ):
         headers = {"Authorization": f"Bearer {auth_token}"}
         results = []
@@ -42,7 +42,7 @@ def test_concurrent_requests_at_exact_limit(api_client, auth_token):
 
     with patch.dict(
         plans.PLAN_DETAILS,
-        {"free": {"requests_per_hour": 5, "display_name": "Free", "can_access_premium_analytics": False}},
+        {"free": {"requests_per_hour": 5, "display_name": "Free"}},
     ):
         headers = {"Authorization": f"Bearer {auth_token}"}
         results = []
@@ -70,7 +70,7 @@ def test_concurrent_requests_from_different_users_dont_interfere(api_client):
 
     with patch.dict(
         plans.PLAN_DETAILS,
-        {"free": {"requests_per_hour": 3, "display_name": "Free", "can_access_premium_analytics": False}},
+        {"free": {"requests_per_hour": 3, "display_name": "Free"}},
     ):
         tokens = []
         for _ in range(2):

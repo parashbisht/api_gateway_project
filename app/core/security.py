@@ -1,4 +1,6 @@
+import secrets
 from datetime import datetime, timedelta, timezone
+
 import bcrypt
 from jose import jwt, JWTError
 
@@ -32,9 +34,6 @@ def decode_access_token(token: str) -> dict | None:
         return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
     except JWTError:
         return None
-
-
-import secrets
 
 def generate_api_key() -> tuple[str, str, str]:
     raw_secret = secrets.token_urlsafe(32)          

@@ -1,4 +1,3 @@
-from pydantic import BaseModel
 from fastapi import Query
 
 
@@ -11,9 +10,3 @@ class PaginationParams:
         self.limit = limit
         self.offset = offset
 
-
-class PaginatedResponse(BaseModel):
-    total: int
-    limit: int
-    offset: int
-    items: list
